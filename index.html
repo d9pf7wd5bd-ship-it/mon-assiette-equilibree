@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#245b46">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Mon Assiette">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>Mon Assiette Équilibrée</title>
+  <style>
+    :root{--green:#245b46;--green2:#e8f2ec;--ink:#20352b;--muted:#66756d;--line:#e4eae6;--bg:#f5f8f5;--amber:#9a6416;--amberbg:#fff4df}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    .app{max-width:620px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+    header{display:flex;align-items:center;gap:12px;margin:4px 0 22px}.logo{width:48px;height:48px;border-radius:16px;background:var(--green2);display:grid;place-items:center;font-size:26px}
+    h1{font-size:21px;margin:0 0 3px} .sub{color:var(--muted);font-size:13px}
+    .card{background:white;border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 4px 18px #20352b08}
+    h2{font-size:18px;margin:0 0 10px} h3{font-size:15px;margin:0 0 8px}
+    p{line-height:1.45;margin:6px 0;color:#43554b}.hint{font-size:13px;color:var(--muted)}
+    textarea,input{width:100%;border:1px solid #d6e0d9;border-radius:13px;padding:14px;font:inherit;color:var(--ink);background:#fff;outline:none}
+    textarea{min-height:112px;resize:vertical} textarea:focus,input:focus{border-color:var(--green);box-shadow:0 0 0 3px #245b4615}
+    .btn{width:100%;border:0;border-radius:14px;padding:15px 18px;background:var(--green);color:white;font-weight:700;font-size:16px;margin-top:12px}
+    .btn.secondary{background:#edf3ef;color:var(--green);border:1px solid #dce8df}
+    .pill{display:inline-block;border-radius:999px;padding:6px 10px;background:var(--amberbg);color:var(--amber);font-size:12px;font-weight:700}
+    .pill.good{background:var(--green2);color:var(--green)}
+    .result-title{font-size:23px;line-height:1.2;margin:8px 0}
+    .ingredient{padding:10px 0;border-bottom:1px solid var(--line)}.ingredient:last-child{border:0}
+    .ingredient strong{display:block;font-size:14px;margin-bottom:3px}.ingredient span{font-size:13px;color:var(--muted);line-height:1.4}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+    .metric{background:#f4f7f4;border-radius:13px;padding:12px}.metric b{display:block;font-size:14px}.metric small{font-size:12px;color:var(--muted)}
+    .suggestion{padding:11px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.4}.suggestion:last-child{border:0}
+    .suggestion b{display:block}.favorite{background:var(--green2);border-radius:14px;padding:13px;margin-top:12px}
+    .section-label{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:10px}
+    .foot{font-size:11px;color:var(--muted);line-height:1.45;text-align:center;padding:12px}
+    .hidden{display:none!important} .examples{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}.example{font-size:12px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 10px;color:var(--muted)}
+    @media(min-width:560px){.app{padding-top:30px}.card{padding:22px}}
+  </style>
+</head>
+<body>
+<main class="app">
+  <header><div class="logo">🥗</div><div><h1>Mon Assiette Équilibrée</h1><div class="sub">Bien manger, simplement.</div></div></header>
+  <section class="card">
+    <h2>Qu'est-ce que tu cuisines ?</h2>
+    <p class="hint">Écris les ingrédients de ton plat. Ajoute les quantités si tu les connais.</p>
+    <textarea id="dish" placeholder="Ex. : 150 g de riz, un filet de poulet, courgettes, une cuillère d'huile d'olive…"></textarea>
+    <div class="examples">
+      <button class="example" data-example="Pâtes, crème fraîche, lardons et parmesan">Pâtes carbonara</button>
+      <button class="example" data-example="Patate douce, potimarron, crème coco, ail et épices">Velouté de légumes</button>
+      <button class="example" data-example="Riz, poulet, brocolis et huile d'olive">Riz poulet légumes</button>
+    </div>
+    <button class="btn" id="analyze">Analyser mon repas</button>
+  </section>
+  <section id="output" class="hidden">
+    <section class="card">
+      <div class="section-label">1 · Le verdict</div>
+      <span id="status" class="pill">À compléter</span>
+      <div class="result-title" id="verdict"></div>
+      <p id="verdictText"></p>
+    </section>
+    <section class="card">
+      <div class="section-label">2 · Ce que ton plat t'apporte</div>
+      <h2>Les ingrédients, un par un</h2>
+      <div id="ingredientSummary"></div>
+      <h3 style="margin-top:16px">Bilan du repas</h3>
+      <div class="grid" id="metrics"></div>
+      <p class="hint" id="overall"></p>
+    </section>
+    <section class="card" id="suggestionCard">
+      <div class="section-label">3 · Pour compléter ton plat</div>
+      <h2 id="missingTitle">Il manque quelque chose ?</h2>
+      <div id="suggestions"></div>
+      <div class="favorite" id="favorite"></div>
+    </section>
+    <button class="btn secondary" id="reset">Analyser un autre plat</button>
+  </section>
+  <div class="foot">Conseils généraux pour un adulte sans besoin nutritionnel particulier. Les quantités, les portions et l'équilibre sur la journée comptent aussi. Cette version est un prototype d'analyse par reconnaissance d'ingrédients, pas un diagnostic nutritionnel.</div>
+</main>
+<script>
+const groups = {
+ vegetables:{label:"Légumes et fruits",terms:["courgette","carotte","brocoli","épinard","tomate","champignon","haricot vert","poivron","aubergine","salade","poireau","chou","petit pois","concombre","oignon","potimarron","potiron","patate douce","betterave","asperge","endive","courge","ail","ratatouille"],benefit:"Fibres, vitamines et minéraux. Ils contribuent à la satiété et à la diversité alimentaire."},
+ proteins:{label:"Sources de protéines",terms:["poulet","dinde","boeuf","bœuf","steak","viande","porc","lardon","jambon","thon","saumon","poisson","sardine","maquereau","crevette","oeuf","œuf","tofu","lentille","pois chiche","haricot rouge","haricot blanc","tempeh","seitan","yaourt grec"],benefit:"Protéines utiles à l'entretien des muscles et des tissus."},
+ starches:{label:"Féculents",terms:["pâte","pates","pâtes","riz","semoule","quinoa","pomme de terre","pain","boulgour","couscous","polenta","nouille","patate douce","avoine"],benefit:"Glucides qui fournissent de l'énergie. Les versions complètes apportent généralement davantage de fibres."},
+ fats:{label:"Matières grasses",terms:["huile","beurre","crème","creme","lait de coco","coco","noix","amande","noisette","avocat","graine","purée de sésame","tahini"],benefit:"Matières grasses qui apportent de l'énergie et facilitent l'absorption de certaines vitamines. La qualité et la quantité comptent."}
+};
+const descriptions = {
+ "patate douce":"Glucides, fibres et bêta-carotène (précurseur de la vitamine A).",
+ "potimarron":"Fibres, caroténoïdes et plusieurs vitamines et minéraux.",
+ "potiron":"Fibres et caroténoïdes.",
+ "crème coco":"Apporte de l'énergie et surtout des graisses saturées.",
+ "lait de coco":"Apporte de l'énergie et des graisses, dont une part importante de graisses saturées.",
+ "ail":"Relève le goût et apporte des composés soufrés.",
+ "4 épices":"Apporte des arômes et permet de relever le plat sans ajouter beaucoup de sel.",
+ "sel":"Apporte du sodium ; mieux vaut en limiter l'ajout.",
+ "poivre":"Apporte surtout de la saveur.",
+ "parmesan":"Protéines, calcium et sel ; aussi des matières grasses.",
+ "lardons":"Protéines et matières grasses, souvent beaucoup de sel.",
+ "crème fraîche":"Matières grasses et énergie.",
+ "huile d'olive":"Matières grasses majoritairement mono-insaturées.",
+ "huile de colza":"Matières grasses, dont des oméga-3.",
+ "riz":"Glucides, source d'énergie.",
+ "pâtes":"Glucides, source d'énergie.",
+ "poulet":"Protéines.",
+ "oeuf":"Protéines, lipides et plusieurs vitamines et minéraux.",
+ "œuf":"Protéines, lipides et plusieurs vitamines et minéraux.",
+ "courgette":"Fibres, eau et vitamines.",
+ "brocoli":"Fibres, vitamine C, vitamine K et folates.",
+ "carotte":"Fibres et bêta-carotène.",
+ "champignon":"Fibres et vitamines du groupe B."
+};
+const options = {
+ vegetables:["Brocolis","Courgettes","Carottes","Épinards","Champignons","Haricots verts","Salade verte","Poivrons"],
+ proteins:["Pois chiches","Lentilles corail","Œufs","Tofu","Poulet","Haricots rouges","Poisson","Yaourt grec nature"],
+ starches:["Riz complet","Quinoa","Pommes de terre","Pâtes complètes","Semoule complète","Boulgour","Pain complet"],
+ fats:["Huile d'olive","Huile de colza","Quelques noix","Amandes","Graines de courge","Avocat"]
+};
+function norm(s){return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");}
+function splitIngredients(raw){return raw.split(/[,;\n+]+|\\bet\\b/i).map(x=>x.trim()).filter(Boolean);}
+function detected(raw,key){const n=norm(raw);return groups[key].terms.some(t=>n.includes(norm(t)));}
+function describe(item){
+ const n=norm(item);
+ for(const [k,v] of Object.entries(descriptions)){if(n.includes(norm(k)))return v;}
+ for(const [key,g] of Object.entries(groups)){if(g.terms.some(t=>n.includes(norm(t))))return g.benefit;}
+ return "Apporte surtout de la saveur ou contribue à la composition du plat. Son apport précis dépend de la quantité.";
+}
+function analyze(){
+ const raw=document.getElementById('dish').value.trim(); if(!raw){document.getElementById('dish').focus();return;}
+ const found={}; Object.keys(groups).forEach(k=>found[k]=detected(raw,k));
+ const missing=Object.keys(groups).filter(k=>!found[k] && k!=="fats");
+ // If any explicit oil/nut/fat absent, don't flag fat automatically: fat not mandatory in every individual meal.
+ const hasVeg=found.vegetables, hasProtein=found.proteins, hasStarch=found.starches;
+ const complete=hasVeg&&hasProtein&&hasStarch;
+ document.getElementById('output').classList.remove('hidden');
+ document.getElementById('status').className='pill '+(complete?'good':'');
+ document.getElementById('status').textContent=complete?'Bonne composition':'À compléter';
+ document.getElementById('verdict').textContent=complete?'Ton repas a une bonne base !':'Ton repas peut être amélioré.';
+ const miss=[];
+ if(!hasVeg)miss.push("des légumes");
+ if(!hasProtein)miss.push("une source de protéines");
+ if(!hasStarch)miss.push("des féculents");
+ document.getElementById('verdictText').textContent=complete?"Les principales familles sont présentes. Vérifie surtout les proportions et la variété.":"Il manque "+(miss.length===1?miss[0]:miss.slice(0,-1).join(", ")+" et "+miss[miss.length-1])+".";
+ const ing=splitIngredients(raw);
+ document.getElementById('ingredientSummary').innerHTML=ing.map(x=>`<div class="ingredient"><strong>${escapeHtml(x)}</strong><span>${describe(x)}</span></div>`).join('');
+ const metricData=[
+  ["Légumes / fibres",hasVeg?"Présents":"À ajouter"],
+  ["Protéines",hasProtein?"Présentes":"À ajouter"],
+  ["Féculents",hasStarch?"Présents":"À vérifier"],
+  ["Matières grasses",found.fats?"Présentes":"Selon la recette"]
+ ];
+ document.getElementById('metrics').innerHTML=metricData.map(x=>`<div class="metric"><small>${x[0]}</small><b>${x[1]}</b></div>`).join('');
+ document.getElementById('overall').textContent="Bilan qualitatif basé sur les ingrédients reconnus. Sans quantités, l'application ne peut pas estimer les apports totaux ni juger les portions.";
+ const area=document.getElementById('suggestions'); area.innerHTML='';
+ const suggestionKeys=[];
+ if(!hasVeg)suggestionKeys.push('vegetables');
+ if(!hasProtein)suggestionKeys.push('proteins');
+ if(!hasStarch)suggestionKeys.push('starches');
+ // Show at least five choices per missing category, filtered to avoid ingredients already mentioned.
+ suggestionKeys.forEach(key=>{
+  const choices=options[key].filter(x=>!norm(raw).includes(norm(x))).slice(0,6);
+  const title=document.createElement('h3');title.textContent=groups[key].label;area.appendChild(title);
+  choices.forEach((x,i)=>{const div=document.createElement('div');div.className='suggestion';div.innerHTML=`<b>${i+1}. ${x}</b>${suggestionReason(key,x,raw)}`;area.appendChild(div);});
+ });
+ if(!suggestionKeys.length){document.getElementById('suggestionCard').classList.add('hidden');}
+ else{
+  document.getElementById('suggestionCard').classList.remove('hidden');
+  document.getElementById('missingTitle').textContent='Voici des idées pour compléter ton plat';
+  const first=suggestionKeys[0], choice=options[first].find(x=>!norm(raw).includes(norm(x)))||options[first][0];
+  document.getElementById('favorite').innerHTML=`<strong>Notre idée à essayer : ${choice.toLowerCase()}</strong><div class="hint" style="margin-top:4px">${favoriteReason(choice,raw)}</div>`;
+ }
+ document.getElementById('output').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function suggestionReason(key,item,raw){
+ const n=norm(raw);
+ if(key==='proteins' && (n.includes('coco')||n.includes('curry')||n.includes('potimarron')||n.includes('patate douce')))return "S'accorde bien avec les épices et les saveurs douces.";
+ if(key==='vegetables' && (n.includes('pate')||n.includes('riz')||n.includes('poulet')))return "Facile à intégrer en accompagnement ou directement dans le plat.";
+ if(key==='starches')return "À adapter à ton appétit et à la portion souhaitée.";
+ return key==='proteins'?"Pour compléter le repas avec une source de protéines.":key==='vegetables'?"Pour apporter davantage de fibres, vitamines et variété.":"Pour compléter l'apport énergétique du repas.";
+}
+function favoriteReason(choice,raw){
+ const n=norm(raw);
+ if(n.includes('coco')||n.includes('potimarron')||n.includes('patate douce'))return "Se marie bien avec la crème coco et les épices, et apporte des protéines végétales.";
+ if(n.includes('pate')||n.includes('riz'))return "Facile à ajouter à la recette et apporte une source complémentaire de nutriments.";
+ return "Une option simple à ajouter sans refaire toute la recette.";
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+document.getElementById('analyze').addEventListener('click',analyze);
+document.getElementById('reset').addEventListener('click',()=>{document.getElementById('dish').value='';document.getElementById('output').classList.add('hidden');document.getElementById('dish').focus();});
+document.querySelectorAll('.example').forEach(b=>b.addEventListener('click',()=>{document.getElementById('dish').value=b.dataset.example;}));
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+</script>
+</body></html>
